@@ -2,159 +2,117 @@
 {
     internal class Program
     {
-        // Questão 1: Busca binária em vetor ordenado (divisão e conquista)
-        public static int BuscaBinaria(int[] arr, int alvo, int esq, int dir)
+        private static void Questao1((int id, int volume)[] itens, int capacidade)
         {
-            if (esq > dir)
+            var ordenados = itens.OrderByDescending(i => i.volume).ToList();
+            List<int> selecionados = new List<int>();
+            int carga = 0;
+
+            foreach (var item in ordenados)
             {
-                return -1;
-            }
-
-            int meio = (esq + dir) / 2;
-            if (arr[meio] == alvo)
-            {
-                return meio;
-            } else if (arr[meio] > alvo)
-            {
-                return BuscaBinaria(arr, alvo, esq, meio - 1);
-            } else
-            {
-                return BuscaBinaria(arr, alvo, meio + 1, dir);
-            }
-        }
-
-        // Questão 2: Encontrar índice i onde A[i] == i (vetor ordenado)
-        public static int EncontrarIndiceIgualValor(int[] arr, int esq, int dir)
-        {
-            if (esq > dir)
-            {
-                return -1;
-            }
-
-            int meio = (esq + dir) / 2;
-            if (arr[meio] == meio)
-            {
-                return meio;
-            } else if (arr[meio] > meio)
-            {
-                return EncontrarIndiceIgualValor(arr, esq, meio - 1);
-            } else
-            {
-                return EncontrarIndiceIgualValor(arr, meio + 1, dir);
-            }
-        }
-
-        // Questão 3: Inverter string usando divisão e conquista
-        public static string InverterString(string s)
-        {
-            if (s.Length <= 1)
-            {
-                return s;
-            }
-
-            int meio = s.Length / 2;
-            string esq = s.Substring(0, meio);
-            string dir = s.Substring(meio);
-
-            if (esq.Length > 2)
-            {
-                InverterString(esq);
-            }
-
-            if (dir.Length > 2)
-            {
-                InverterString(dir);
-            }
-
-            return InverterString(dir) + InverterString(esq);
-        }
-
-        // Questão 4: Encontrar elemento majoritário (mais da metade) usando divisão e conquista
-        public static int? EncontrarMajoritario(int[] arr, int esq, int dir)
-        {
-            if (esq == dir)
-            {
-                return arr[esq];
-            }
-
-            int meio = (esq + dir) / 2;
-            int? candidatoEsq = EncontrarMajoritario(arr, esq, meio);
-            int? candidatoDir = EncontrarMajoritario(arr, meio + 1, dir);
-
-            if (candidatoEsq == candidatoDir)
-            {
-                return candidatoEsq;
-            }
-
-            int contEsq = ContarOcorrencias(arr, candidatoEsq, esq, dir);
-            int contDir = ContarOcorrencias(arr, candidatoDir, esq, dir);
-
-            int tamanho = dir - esq + 1;
-            if (contEsq > tamanho / 2)
-            {
-                return candidatoEsq;
-            }
-
-            if (contDir > tamanho / 2)
-            {
-                return candidatoDir;
-            }
-
-            return null;
-        }
-
-        private static int ContarOcorrencias(int[] arr, int? valor, int esq, int dir)
-        {
-            if (valor == null)
-            {
-                return 0;
-            }
-
-            int count = 0;
-
-            for (int i = esq; i <= dir; i++)
-            {
-                if (arr[i] == valor)
+                if (carga + item.volume <= capacidade)
                 {
-                    count++;
+                    selecionados.Add(item.id);
+                    carga += item.volume;
                 }
             }
-            return count;
+
+            Console.WriteLine("Questão 1 - Itens selecionado: " + string.Join(", ", selecionados));
+            Console.WriteLine("Carga total: " + carga + " litros");
+            Console.WriteLine("Solução ótima seria 40+25+20+15 = 100 litros. Algoritmo guloso não retorna solução ótima.\n");
+        }
+
+        private static void Questao2((string nome, int valor, int tempo)[] lugares, int dias)
+        {
+            var ordenados = lugares.OrderByDescending(l => (double)l.valor / l.tempo).ToList();
+            List<string> visitados = new List<string>();
+            int tempoUsado = 0;
+            int pontos = 0;
+            foreach (var lugar in ordenados)
+            {
+                if (tempoUsado + lugar.tempo <= dias)
+                {
+                    visitados.Add(lugar.nome);
+                    tempoUsado += lugar.tempo;
+                    pontos += lugar.valor;
+                }
+            }
+            Console.WriteLine("Questão 2 - Lugares visitados (critério valor/tempo): " + string.Join(", ", visitados));
+            Console.WriteLine("Pontos totais: " + pontos + ", tempo usado: " + tempoUsado + " dias");
+            Console.WriteLine("Solução gulosa não garante solução ótima para o problema da mochila 0/1.\n");
+        }
+
+        private static void Questao3(HashSet<string> estadosAlvo, Dictionary<string, HashSet<string>> estacoes)
+        {
+            HashSet<string> cobertos = new HashSet<string>();
+            List<string> selecionadas = new List<string>();
+            while (cobertos.SetEquals(estadosAlvo) == false)
+            {
+                string melhorEstacao = null;
+                int maxCobertura = 0;
+                foreach (var estacao in estacoes)
+                {
+                    if (selecionadas.Contains(estacao.Key))
+                    {
+                        continue;
+                    }
+                    int naoCobertos = estacao.Value.Count(e => !cobertos.Contains(e.ToUpper()));
+                    if (naoCobertos > maxCobertura)
+                    {
+                        maxCobertura = naoCobertos;
+                        melhorEstacao = estacao.Key;
+                    }
+                }
+                if (melhorEstacao == null)
+                {
+                    break;
+                }
+                selecionadas.Add(melhorEstacao);
+                foreach (var estado in estacoes[melhorEstacao])
+                {
+                    cobertos.Add(estado.ToUpper());
+                }
+            }
+            Console.WriteLine("Questão 3 - Estações selecionadas: " + string.Join(", ", selecionadas));
+            Console.WriteLine("Estados cobertos: " + string.Join(", ", cobertos.OrderBy(e => e)));
         }
 
         static void Main(string[] args)
         {
             // Questão 1
-            // Dado um vetor ordenado A você precisa verificar se um determinado valor existe e qual é o indice dele no vetor.
-            // Utilize um algoritmo de divisão e conquista para solucionar este problema
-            int[] ordenado = { 1, 3, 5, 7, 9, 11 };
-            int alvo = 7;
-            int idx = BuscaBinaria(ordenado, alvo, 0, ordenado.Length - 1);
-            Console.WriteLine($"Questão 1: Índice do {alvo} = {idx}");
+            // Imagine que você trabalha em uma empresa do ramo logístico, nesta empresa sua função é criar um algoritmo que utilize ao máximo a capacidade de um caminhão.
+            // Um caminhão tem sua capacidade em litros, por sua vez, um item tem um identificador (id) e um volume que ele ocupa em litros.
+            // Dado um caminhão com capacidade de 100 litros e os itens 1,2,3,4,5 com 40, 30, 25, 20, 15 litros de volume respectivamente.
+            // Faça um algoritmo guloso para resolver este impasse. Seu algoritmo é capaz de retornar a solução ótima?
+            (int id, int volume)[] itens = { (1, 40), (2, 30), (3, 25), (4, 20), (5, 15) };
+            Questao1(itens, 100);
 
             // Questão 2
-            // Dado um vetor ordenado A encontre um valor i onde A[i]=i, ou seja, encontre um valor no vetor A que seu elemento tenha o mesmo valor que o seu índice.
-            // Exemplo de entrada [-1,-1,1,3,8,9], valor esperado “3”
-            int[] arr2 = { -1, -1, 1, 3, 8, 9 };
-            int i = EncontrarIndiceIgualValor(arr2, 0, arr2.Length - 1);
-            Console.WriteLine($"Questão 2: Índice i com A[i]=i = {i}");
+            // Você está viajando para a Europa e tem sete dias para visitar o maior número de lugares.
+            // Para cada lugar você atribui um valor (o quanto deseja ver) e estima quanto tempo demora.
+            // Como maximizar o total de pontos (passar por todos os lugares que realmente quer ver) durante sua estadia?
+            // Proponha uma solução gulosa. Ela lhe dará a solução ideal?
+
+            (string nome, int valor, int tempo)[] lugares = { ("Lugar A", 10, 2), ("Lugar B", 5, 1), ("Lugar C", 8, 3), ("Lugar D", 20, 4), ("Lugar E", 3, 1) };
+            Questao2(lugares, 7);
 
             // Questão 3
-            // Faça um algortmo de divisão e conquista para inverter uma string.
-            // Exemplo, para a string “FURB” o resultado deve ser “BRUF”
-            string str = "FURB";
-            string invertida = InverterString(str);
-            Console.WriteLine($"Questão 3: '{str}' invertida = '{invertida}'");
-
-            // Questão 4
-            // Assumindo que existe um vetor A de valores não ordenados, queremos saber qual é o valor que representa a maioria.
-            // Para um valor ser a maioria, a quantidade do mesmo valor deve ser maior que o tamanho/2, ou seja, 50% + 1 dos elementos devem ter o mesmo valor para que ele seja considerado maioria.
-            // Entretanto estes elementos possuem algumas restrições, não é possível determinar se um valor é maior ou menor que outro, apenas podemos atestar que um valor é igual ou diferente que outro.
-            // A partir desta premissa, desenvolva um algoritmo de divisão e conquista que encontre o valor que representa a maioria neste vetor.
-            // Como exemplo pode utilizar o vetor [1,2,1,1,3], valor esperado “1”
-            int[] arr4 = { 1, 2, 1, 1, 3 };
-            int? maioria = EncontrarMajoritario(arr4, 0, arr4.Length - 1);
-            Console.WriteLine($"Questão 4: Elemento majoritário = {maioria}");
+            // Você trabalha na equipe de marketing de uma empresa e precisa definir quais estações de rádio você vai anunciar seu produto.
+            // Porém cada estação possui seus custos e uma cobertura, você deseja contratar o mínimo possível de estações, mas ao mesmo tempo atingir os estados alvo da campanha.
+            // Considere a tabela abaixo com as estações de rádio, bem como, com a sua cobertura.
+            // Você deseja anunciar seu produto nos estados MT, RJ, ES, SP, SC, RS, PR e MS.
+            // Faça um algoritmo guloso que encontre quais estações você deve contratar para divulgar o seu produto
+            HashSet<string> estadosAlvo = new HashSet<string> { "MT", "RJ", "ES", "SP", "SC", "RS", "PR", "MS" };
+            Dictionary<string, HashSet<string>> estacoes = new Dictionary<string, HashSet<string>> {
+                { "Kum", new HashSet<string> { "sp", "sc", "rs" } },
+                { "Kdois", new HashSet<string> { "rj", "sp", "mt" } },
+                { "Ktres", new HashSet<string> { "es", "sc", "pr" } },
+                { "Kquatro", new HashSet<string> { "sc", "rs" } },
+                { "Kcinco", new HashSet<string> { "pr", "ms" } }
+            };
+            Questao3(estadosAlvo, estacoes);
         }
+
     }
 }
+
