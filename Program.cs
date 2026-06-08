@@ -1,116 +1,156 @@
-﻿namespace Analise_de_Algoritmos_T3
+﻿using System.Collections.Generic;
+using System.Drawing;
+using System.Runtime.ConstrainedExecution;
+
+namespace Analise_de_Algoritmos_T3
 {
     internal class Program
     {
-        private static void Questao1((int id, int volume)[] itens, int capacidade)
+        private static void Questao1(int capacidade, List<(string nome, int peso, int valor)> itens)
         {
-            var ordenados = itens.OrderByDescending(i => i.volume).ToList();
-            List<int> selecionados = new List<int>();
-            int carga = 0;
-
-            foreach (var item in ordenados)
-            {
-                if (carga + item.volume <= capacidade)
-                {
-                    selecionados.Add(item.id);
-                    carga += item.volume;
-                }
-            }
-
-            Console.WriteLine("Questão 1 - Itens selecionado: " + string.Join(", ", selecionados));
-            Console.WriteLine("Carga total: " + carga + " litros");
-            Console.WriteLine("Solução ótima seria 40+25+20+15 = 100 litros. Algoritmo guloso não retorna solução ótima.\n");
+            ResolverMochila(itens, capacidade, "Questão 1");
         }
 
-        private static void Questao2((string nome, int valor, int tempo)[] lugares, int dias)
+        private static void Questao2(int capacidade, List<(string nome, int peso, int valor)> itens)
         {
-            var ordenados = lugares.OrderByDescending(l => (double)l.valor / l.tempo).ToList();
-            List<string> visitados = new List<string>();
-            int tempoUsado = 0;
-            int pontos = 0;
-            foreach (var lugar in ordenados)
-            {
-                if (tempoUsado + lugar.tempo <= dias)
-                {
-                    visitados.Add(lugar.nome);
-                    tempoUsado += lugar.tempo;
-                    pontos += lugar.valor;
-                }
-            }
-            Console.WriteLine("Questão 2 - Lugares visitados (critério valor/tempo): " + string.Join(", ", visitados));
-            Console.WriteLine("Pontos totais: " + pontos + ", tempo usado: " + tempoUsado + " dias");
-            Console.WriteLine("Solução gulosa não garante solução ótima para o problema da mochila 0/1.\n");
+            ResolverMochila(itens, capacidade, "Questão 2");
         }
 
-        private static void Questao3(HashSet<string> estadosAlvo, Dictionary<string, HashSet<string>> estacoes)
+        private static void Questao3(string palavra1, string palavra2)
         {
-            HashSet<string> cobertos = new HashSet<string>();
-            List<string> selecionadas = new List<string>();
-            while (cobertos.SetEquals(estadosAlvo) == false)
+            string resultado = MaiorSubstringComum(palavra1, palavra2);
+            Console.WriteLine($"Questão 3: Maior substring comum entre \"{palavra1}\" e \"{palavra2}\" é \"{resultado}\"");
+        }
+
+        private static void ResolverMochila(List<(string nome, int peso, int valor)> itens, int capacidade, string titulo)
+        {
+            int n = itens.Count;
+            int[,] dp = new int[n + 1, capacidade + 1];
+            bool[,] selecionado = new bool[n + 1, capacidade + 1];
+
+            for (int i = 1; i <= n; i++)
             {
-                string melhorEstacao = null;
-                int maxCobertura = 0;
-                foreach (var estacao in estacoes)
+                var (nome, peso, valor) = itens[i - 1];
+                for (int c = 0; c <= capacidade; c++)
                 {
-                    if (selecionadas.Contains(estacao.Key))
+                    if (peso > c)
                     {
-                        continue;
+                        dp[i, c] = dp[i - 1, c];
+                        selecionado[i, c] = false;
                     }
-                    int naoCobertos = estacao.Value.Count(e => !cobertos.Contains(e.ToUpper()));
-                    if (naoCobertos > maxCobertura)
+                    else
                     {
-                        maxCobertura = naoCobertos;
-                        melhorEstacao = estacao.Key;
+                        int pegar = dp[i - 1, c - peso] + valor;
+                        int pular = dp[i - 1, c];
+                        if (pegar > pular)
+                        {
+                            dp[i, c] = pegar;
+                            selecionado[i, c] = true;
+                        }
+                        else
+                        {
+                            dp[i, c] = pular;
+                            selecionado[i, c] = false;
+                        }
                     }
-                }
-                if (melhorEstacao == null)
-                {
-                    break;
-                }
-                selecionadas.Add(melhorEstacao);
-                foreach (var estado in estacoes[melhorEstacao])
-                {
-                    cobertos.Add(estado.ToUpper());
                 }
             }
-            Console.WriteLine("Questão 3 - Estações selecionadas: " + string.Join(", ", selecionadas));
-            Console.WriteLine("Estados cobertos: " + string.Join(", ", cobertos.OrderBy(e => e)));
+
+            int valorMaximo = dp[n, capacidade];
+            List<string> itensEscolhidos = new List<string>();
+            int resto = capacidade;
+            for (int i = n; i > 0; i--)
+            {
+                if (selecionado[i, resto])
+                {
+                    itensEscolhidos.Add(itens[i - 1].nome);
+                    resto -= itens[i - 1].peso;
+                }
+            }
+            itensEscolhidos.Reverse();
+
+            Console.WriteLine($"{titulo}:");
+            Console.WriteLine($"Valor máximo: {valorMaximo}");
+            Console.WriteLine($"Itens escolhidos: {string.Join(", ", itensEscolhidos)}\n");
+        }
+
+        private static string MaiorSubstringComum(string a, string b)
+        {
+            int m = a.Length;
+            int n = b.Length;
+            int[,] dp = new int[m + 1, n + 1];
+            int tamanhoMaximo = 0;
+            int posicaoFinal = 0;
+
+            for (int i = 1; i <= m; i++)
+            {
+                for (int j = 1; j <= n; j++)
+                {
+                    if (a[i - 1] == b[j - 1])
+                    {
+                        dp[i, j] = dp[i - 1, j - 1] + 1;
+                        if (dp[i, j] > tamanhoMaximo)
+                        {
+                            tamanhoMaximo = dp[i, j];
+                            posicaoFinal = i;
+                        }
+                    }
+                    else
+                    {
+                        dp[i, j] = 0;
+                    }
+                }
+            }
+
+            if (tamanhoMaximo == 0) return "";
+            return a.Substring(posicaoFinal - tamanhoMaximo, tamanhoMaximo);
         }
 
         static void Main(string[] args)
         {
             // Questão 1
-            // Imagine que você trabalha em uma empresa do ramo logístico, nesta empresa sua função é criar um algoritmo que utilize ao máximo a capacidade de um caminhão.
-            // Um caminhão tem sua capacidade em litros, por sua vez, um item tem um identificador (id) e um volume que ele ocupa em litros.
-            // Dado um caminhão com capacidade de 100 litros e os itens 1,2,3,4,5 com 40, 30, 25, 20, 15 litros de volume respectivamente.
-            // Faça um algoritmo guloso para resolver este impasse. Seu algoritmo é capaz de retornar a solução ótima?
-            (int id, int volume)[] itens = { (1, 40), (2, 30), (3, 25), (4, 20), (5, 15) };
-            Questao1(itens, 100);
+            // Durante no exemplo da mochila, no qual estávamos decidindo qual item pegar para maximizar o lucro, sendo que os itens eram:
+            // -Violão, 1kg, 1500R$
+            // -Rádio, 4Kg, 3000R$
+            // -Notebook, 2Kg, 2000R$
+            // Chegamos à conclusão que o ideal era levar o violão e o Notebook, totalizando 3500R$.
+            // Agora imagine que além das opções conhecidas podemos levar:
+            // -Iphone 1Kg, 2000R$
+            // -Mp3, 1Kg, 1000R$
+            // Qual seria a combinação destes itens que retornaria o maior valor ?
+            int capacidade = 4;
+            List<(string nome, int peso, int valor)> itens = new List<(string nome, int peso, int valor)> {
+                ("Violão", 1, 1500),
+                ("Rádio", 4, 3000),
+                ("Notebook", 2, 2000),
+                ("Iphone", 1, 2000),
+                ("Mp3", 1, 1000)
+            };
+            Questao1(capacidade, itens);
 
             // Questão 2
-            // Você está viajando para a Europa e tem sete dias para visitar o maior número de lugares.
-            // Para cada lugar você atribui um valor (o quanto deseja ver) e estima quanto tempo demora.
-            // Como maximizar o total de pontos (passar por todos os lugares que realmente quer ver) durante sua estadia?
-            // Proponha uma solução gulosa. Ela lhe dará a solução ideal?
-
-            (string nome, int valor, int tempo)[] lugares = { ("Lugar A", 10, 2), ("Lugar B", 5, 1), ("Lugar C", 8, 3), ("Lugar D", 20, 4), ("Lugar E", 3, 1) };
-            Questao2(lugares, 7);
+            // Imagine que você está indo para um acampamento, sua mochila tem capacidade de 6Kg.
+            // Sendo assim, você pode escolher entre os itens abaixo para levar.
+            // Cada item tem um valor, e quanto mais alto este valor, mais importante o item é:
+            // -Água, 3kg, 10
+            // - Livro, 1 kg, 3
+            // - Comida, 2 kg, 9
+            // - Casaco, 2kg, 5
+            // - Câmera, 1kg, 6
+            // Qual conjunto de itens ideal você deve levar?
+            int capacidade2 = 6;
+            List<(string nome, int peso, int valor)> itens2 = new List<(string nome, int peso, int valor)> {
+                ("Água", 3, 10),
+                ("Livro", 1, 3),
+                ("Comida", 2, 9),
+                ("Casaco", 2, 5),
+                ("Câmera", 1, 6)
+            };
+            Questao2(capacidade2, itens2);
 
             // Questão 3
-            // Você trabalha na equipe de marketing de uma empresa e precisa definir quais estações de rádio você vai anunciar seu produto.
-            // Porém cada estação possui seus custos e uma cobertura, você deseja contratar o mínimo possível de estações, mas ao mesmo tempo atingir os estados alvo da campanha.
-            // Considere a tabela abaixo com as estações de rádio, bem como, com a sua cobertura.
-            // Você deseja anunciar seu produto nos estados MT, RJ, ES, SP, SC, RS, PR e MS.
-            // Faça um algoritmo guloso que encontre quais estações você deve contratar para divulgar o seu produto
-            HashSet<string> estadosAlvo = new HashSet<string> { "MT", "RJ", "ES", "SP", "SC", "RS", "PR", "MS" };
-            Dictionary<string, HashSet<string>> estacoes = new Dictionary<string, HashSet<string>> {
-                { "Kum", new HashSet<string> { "sp", "sc", "rs" } },
-                { "Kdois", new HashSet<string> { "rj", "sp", "mt" } },
-                { "Ktres", new HashSet<string> { "es", "sc", "pr" } },
-                { "Kquatro", new HashSet<string> { "sc", "rs" } },
-                { "Kcinco", new HashSet<string> { "pr", "ms" } }
-            };
-            Questao3(estadosAlvo, estacoes);
+            // Faça uma tabela para calcular a maior substring entre as palavras “rato” e “grata”, qual vai ser a maior substring?
+            Questao3("rato", "grata");
         }
 
     }
